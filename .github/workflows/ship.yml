@@ -54,8 +54,9 @@ on:
         default: ""
 
 concurrency:
-  group: ship-${{ inputs.repo }}-${{ inputs.platforms }}
-  cancel-in-progress: true
+  # run_id her tetiklemede benzersiz: eşzamanlı build'ler (iki Apple gönderimi dahil) birbirini asla iptal etmez
+  group: ship-${{ inputs.repo }}-${{ inputs.platforms }}-${{ inputs.run_id }}
+  cancel-in-progress: false
 
 jobs:
   detect:
