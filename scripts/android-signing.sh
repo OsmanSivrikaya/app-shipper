@@ -57,8 +57,10 @@ def name = rawName
 if (rawName.contains('+')) {
   def parts = rawName.split('\\+', 2)
   name = parts[0]
-  if (parts.length > 1 && parts[1].trim()) {
-    code = parts[1].trim()
+  // Play yalnız artan versionCode kabul eder: elle girilen build, otomatik koddan küçükse yok sayılır
+  def custom = parts.length > 1 ? parts[1].trim() : ''
+  if (custom.isInteger() && !(code && code.isInteger() && code.toInteger() >= custom.toInteger())) {
+    code = custom
   }
 }
 allprojects {

@@ -6,7 +6,12 @@ set -euo pipefail
 if [ -n "${VERSION:-}" ] && [[ "$VERSION" == *"+"* ]]; then
   CUSTOM_BN="${VERSION#*+}"
   VERSION="${VERSION%%+*}"
-  [ -n "$CUSTOM_BN" ] && BUILD_NUMBER="$CUSTOM_BN"
+  # Play yalnız artan versionCode kabul eder: elle girilen build, otomatik koddan küçükse yok sayılır
+  if [[ "$CUSTOM_BN" =~ ^[0-9]+$ ]] && { ! [[ "${BUILD_NUMBER:-}" =~ ^[0-9]+$ ]] || (( 10#$CUSTOM_BN > 10#$BUILD_NUMBER )); }; then
+    BUILD_NUMBER="$CUSTOM_BN"
+  elif [ -n "$CUSTOM_BN" ]; then
+    echo "::warning::Elle girilen build ($CUSTOM_BN) otomatik versionCode'dan ($BUILD_NUMBER) küçük; Play için $BUILD_NUMBER kullanılıyor"
+  fi
 fi
 
 if [ "$TYPE" = flutter ]; then
