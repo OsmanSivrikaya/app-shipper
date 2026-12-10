@@ -1435,6 +1435,12 @@ async function startShipping(platforms, opts = {}) {
   }
 
   if (state.shipStarting) return
+
+  // Elle girilen sürüm/build KAYDETMEDEN ÖNCE okunur: saveActiveWorkspaceProject projeyi yeniden çizip bu kutuları boşaltıyor
+  const rawVerInput = $('inpVersion').value.trim()
+  const rawBuildInput = $('inpBuildNumber').value.trim()
+  const refInput = $('inpRef').value.trim()
+
   state.shipStarting = true
   const shipBtns = ['btnShipApple', 'btnShipGoogle', 'btnShipBoth'].map($)
   shipBtns.forEach((b) => setBusy(b, true))
@@ -1451,9 +1457,6 @@ async function startShipping(platforms, opts = {}) {
   if (opts.replaceId && builds.has(opts.replaceId)) removeBuild(builds.get(opts.replaceId))
   const b = createBuild(platforms, curProj)
   openBuildOverlay(b.id)
-
-  const rawVerInput = $('inpVersion').value.trim()
-  const rawBuildInput = $('inpBuildNumber').value.trim()
 
   // Eğer kullanıcı özel build numarası girdiyse version+buildNumber formatında ilet
   let versionPayload = rawVerInput
@@ -1474,7 +1477,7 @@ async function startShipping(platforms, opts = {}) {
         androidPath,
         platforms,
         version: versionPayload,
-        ref: $('inpRef').value.trim(),
+        ref: refInput,
         androidTrack: $('selAndroidTrack').value,
         isDraft: $('selAndroidDraft').value === 'draft',
         appleProfile: $('selAppleProfile').value,
