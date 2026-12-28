@@ -21,6 +21,75 @@ platform :android do
   end
 end
 
+# Uygulamanın entitlements dosyası → App ID'de açık olması gereken Apple özellikleri.
+# Yalnızca ek kimlik gerektirmeyenler burada; bunlar API'den tek adımda açılabilir.
+IOS_AUTO_CAPABILITIES = {
+  'com.apple.developer.associated-domains' => 'ASSOCIATED_DOMAINS',
+  'aps-environment' => 'PUSH_NOTIFICATIONS',
+  'com.apple.developer.applesignin' => 'APPLE_ID_AUTH',
+  'com.apple.developer.healthkit' => 'HEALTHKIT',
+  'com.apple.developer.homekit' => 'HOMEKIT',
+  'com.apple.developer.siri' => 'SIRIKIT',
+  'com.apple.developer.nfc.readersession.formats' => 'NFC_TAG_READING',
+  'com.apple.developer.networking.wifi-info' => 'ACCESS_WIFI_INFORMATION',
+  'com.apple.developer.usernotifications.time-sensitive' => 'USERNOTIFICATIONS_TIMESENSITIVE'
+}.freeze
+
+# Bunlarda App ID'ye ayrıca grup/container/merchant bağlanır; Apple API'si bunu desteklemez.
+IOS_MANUAL_CAPABILITIES = {
+  'com.apple.security.application-groups' => 'APP_GROUPS',
+  'com.apple.developer.icloud-container-identifiers' => 'ICLOUD',
+  'com.apple.developer.in-app-payments' => 'APPLE_PAY'
+}.freeze
+
+def ios_entitlement_keys(project_path, target_name)
+  require 'xcodeproj'
+  target = Xcodeproj::Project.open(project_path).targets.find { |t| t.name == target_name }
+  config = target&.build_configurations&.find { |c| c.name == 'Release' }
+  root = File.dirname(project_path)
+  # xcodeproj $(SRCROOT)'u çözemeyip boşaltabildiği için ham değeri kendimiz açıyoruz
+  raw = config&.build_settings&.fetch('CODE_SIGN_ENTITLEMENTS', nil).to_s
+  return [] if raw.empty?
+
+  rel = raw.gsub(/\$[({](SRCROOT|PROJECT_DIR)[)}]/) { root }.gsub(/\$[({]TARGET_NAME[)}]/) { target_name }
+  file = File.expand_path(rel, root)
+  unless File.exist?(file)
+    UI.important("#{target_name}: entitlements dosyası bulunamadı (#{raw}), Apple özellikleri kontrol edilemedi")
+    return []
+  end
+  # Boş liste/değer özelliği gerektirmez
+  Xcodeproj::Plist.read_from_path(file).reject { |_, v| v == false || (v.respond_to?(:empty?) && v.empty?) }.keys
+end
+
+# Eksik özellikleri App ID'de açar; en az biri açıldıysa true döner (profil yeniden üretilmeli)
+def enable_missing_ios_capabilities(bundle_id, entitlement_keys)
+  return false if entitlement_keys.empty?
+
+  current = bundle_id.get_capabilities
+  missing = ->(type) { current.none? { |c| c.is_type?(type) } }
+  portal = 'https://developer.apple.com/account/resources/identifiers/list'
+
+  IOS_MANUAL_CAPABILITIES.slice(*entitlement_keys).each_value do |type|
+    next unless missing.call(type)
+    UI.important("#{bundle_id.identifier}: #{type} kapalı ve API'den bağlanamıyor. Elle aç: #{portal}")
+  end
+
+  to_enable = IOS_AUTO_CAPABILITIES.slice(*entitlement_keys).values.select(&missing)
+  to_enable.each do |type|
+    UI.important("#{bundle_id.identifier}: #{type} özelliği açılıyor")
+    settings = []
+    if type == 'APPLE_ID_AUTH'
+      settings = [{ key: 'APPLE_ID_AUTH_APP_CONSENT', options: [{ key: 'PRIMARY_APP_CONSENT' }] }]
+    end
+    begin
+      bundle_id.create_capability(type, settings: settings)
+    rescue => e
+      UI.user_error!("#{bundle_id.identifier} için #{type} açılamadı: #{e.message}. Elle aç: #{portal}")
+    end
+  end
+  to_enable.any?
+end
+
 platform :ios do
   desc 'Imzala + archive + TestFlight'
   lane :ship do
@@ -78,12 +147,18 @@ platform :ios do
     profiles = {}
     targets.each do |t|
       bundle = t['bundle']
-      if Spaceship::ConnectAPI::BundleId.find(bundle).nil?
+      bundle_id = Spaceship::ConnectAPI::BundleId.find(bundle)
+      if bundle_id.nil?
         UI.important("Bundle ID oluşturuluyor: #{bundle}")
-        Spaceship::ConnectAPI::BundleId.create(name: bundle.tr('.', ' '), platform: 'IOS', identifier: bundle)
+        bundle_id = Spaceship::ConnectAPI::BundleId.create(name: bundle.tr('.', ' '), platform: 'IOS', identifier: bundle)
       end
 
+      capabilities_changed = enable_missing_ios_capabilities(
+        bundle_id, ios_entitlement_keys(ENV.fetch('IOS_PROJECT'), t['target'])
+      )
+
       get_provisioning_profile(
+        force: capabilities_changed,
         api_key: api_key,
         app_identifier: bundle,
         team_id: team_id,

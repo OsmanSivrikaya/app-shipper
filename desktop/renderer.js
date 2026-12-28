@@ -1376,7 +1376,7 @@ async function finishBuild(b, runData) {
     })
     try {
       const logs = await window.shipperAPI.getFailedLogs({ runId: b.runIds[0] })
-      if (logs) b.failedLog = logs.slice(-4500)
+      if (logs) b.failedLog = logs
     } catch { /* ignore */ }
   }
   paintBuilds()
