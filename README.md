@@ -288,6 +288,7 @@ Auto-detection is usually enough. Otherwise put this in your project root (all f
 | `No profile for team … matching …` (iOS) | Wrong Team ID. Fixed automatically: it is read from the certificate. Re-save the Apple account once. |
 | `App Store Connect'te '…' uygulama kaydı yok` / app record not found | Create the app in App Store Connect once with the same Bundle ID |
 | `Apple Distribution sertifika limiti dolu` | Revoke an unused Distribution certificate on developer.apple.com |
+| `Provisioning profile … doesn't include the … capability` (iOS) | Fixed automatically for common capabilities (Associated Domains, Push, Sign in with Apple…). For App Groups, iCloud and Apple Pay, enable them on developer.apple.com → Identifiers |
 | Play: `The caller does not have permission` | Grant the service account access to the app in Play Console |
 | Play: `Package not found` | Create the app and upload the first AAB manually once |
 | Play: `Upload key mismatch` | Use your old keystore: Advanced → Custom Keystore |
@@ -592,6 +593,7 @@ Otomatik tespit çoğu zaman yeter. Yanılırsa projenin köküne koy (hepsi ops
 | `No profile for team … matching …` (iOS) | Yanlış Team ID. Artık sertifikadan otomatik okunur. Apple hesabını bir kez yeniden kaydet. |
 | `App Store Connect'te '…' uygulama kaydı yok` | Aynı Bundle ID ile uygulamayı App Store Connect'te bir kez oluştur |
 | `Apple Distribution sertifika limiti dolu` | developer.apple.com'dan kullanılmayan bir Distribution sertifikasını iptal et |
+| `Provisioning profile … doesn't include the … capability` (iOS) | Yaygın özellikler (Associated Domains, Push, Sign in with Apple…) otomatik açılır. App Groups, iCloud ve Apple Pay'i developer.apple.com → Identifiers'dan elle aç |
 | Play: `The caller does not have permission` | Service account'a Play Console'dan uygulama yetkisi ver |
 | Play: `Package not found` | Uygulamayı oluştur ve ilk AAB'yi bir kez elle yükle |
 | Play: `Upload key mismatch` | Eski keystore'unu kullan: Gelişmiş → Özel Keystore |

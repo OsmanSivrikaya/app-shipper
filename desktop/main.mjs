@@ -2048,7 +2048,11 @@ ipcMain.handle('ship:recentErrors', async (_e, { projectId, projectName, days = 
 ipcMain.handle('ship:getFailedLogs', async (_e, { runId }) => {
   const shipper = getShipperRepo()
   try {
-    return await ghAsync(['run', 'view', String(runId), '-R', shipper, '--log-failed'])
+    const raw = await ghAsync(['run', 'view', String(runId), '-R', shipper, '--log-failed'])
+    // Asıl hata çoğu zaman logun sonunda değil; önce özeti, ardından logun son kısmını ver
+    const summary = summarizeFailedLog(raw)
+    const tail = raw.slice(-4500)
+    return summary.length ? `${summary.join('\n')}\n\n${tail}` : tail
   } catch (e) {
     return e.message
   }
